@@ -1167,3 +1167,9 @@ ref-rewritten) the whole accounting suite — including
 - Verified: unit tests (24) and the live tests against a disposable accounting DB (Postgres 16, Sesame RLS v1, migrations 0001..0014):
   all 10 pass, including the new assertions in `live_applications_allocate_guard_journal_and_fifo`.
 - Not deployed: accounts-receivable is not in the dev `just dev-up` set yet.
+
+## [2026-12-27] fix | public BFF path for payment applications
+
+- The public BFF contract path is `GET /accounts-receivable/payments/applications`;
+  `/api/accounts-receivable/payments/applications` is only the downstream proxy target. Corrects the 2026-12-26 entry
+  and the `hauliage-accounting-dogfood` topic page.
