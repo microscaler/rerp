@@ -379,6 +379,66 @@ pub fn list_payment_applications<E: LifeExecutor>(
         .collect::<Vec<_>>()))
 }
 
+/// Applications that settle one customer invoice (posted document), across all payments.
+/// Reversed or zero-amount rows are skipped, as in `list_payment_applications`.
+pub fn list_customer_invoice_applications<E: LifeExecutor>(
+    executor: &E,
+    session: &SessionContext,
+    customer_invoice_id: &str,
+) -> Result<Value, ArError> {
+    let document_id = parse_uuid(customer_invoice_id, "customer_invoice_id")?;
+    let scope = ledger::resolve_scope_entities(executor, session, None)?;
+    // The overlay is keyed by open item; applications reference open items, not documents.
+    let open_item_ids: Vec<Uuid> = OverlayEntity::find()
+        .filter(OverlayColumn::TenantId.eq(session.tenant_id.clone()))
+        .filter(OverlayColumn::InvoiceId.eq(document_id))
+        .all(executor)
+        .map_err(|error| ArError::Database(error.to_string()))?
+        .into_iter()
+        .filter(|row| scope.contains(&row.legal_entity_id))
+        .map(|row| row.id)
+        .collect();
+    if open_item_ids.is_empty() {
+        return Ok(json!([]));
+    }
+    let rows: Vec<ArPaymentApplicationModel> = ApplicationEntity::find()
+        .filter(ApplicationColumn::TenantId.eq(session.tenant_id.clone()))
+        .filter(ApplicationColumn::InvoiceId.is_in(open_item_ids))
+        .all(executor)
+        .map_err(|error| ArError::Database(error.to_string()))?
+        .into_iter()
+        .filter(|row| row.applied_amount > Decimal::ZERO)
+        .collect();
+    let payment_ids: Vec<Uuid> = rows.iter().map(|row| row.payment_id).collect();
+    if payment_ids.is_empty() {
+        return Ok(json!([]));
+    }
+    let currency_of: std::collections::HashMap<Uuid, String> = PaymentEntity::find()
+        .filter(PaymentColumn::TenantId.eq(session.tenant_id.clone()))
+        .filter(PaymentColumn::Id.is_in(payment_ids))
+        .all(executor)
+        .map_err(|error| ArError::Database(error.to_string()))?
+        .into_iter()
+        .filter(|row| scope.contains(&row.legal_entity_id))
+        .map(|row| (row.id, row.currency_code))
+        .collect();
+    let mut items: Vec<(NaiveDateTime, Value)> = rows
+        .into_iter()
+        .filter_map(|row| {
+            let currency = currency_of.get(&row.payment_id)?;
+            Some((
+                row.applied_at,
+                application_json(&row, document_id, currency),
+            ))
+        })
+        .collect();
+    items.sort_by_key(|(applied_at, item)| (*applied_at, item["id"].to_string()));
+    Ok(json!(items
+        .into_iter()
+        .map(|(_, item)| item)
+        .collect::<Vec<_>>()))
+}
+
 /// Contract `auto_apply`: FIFO over the customer's open items, oldest
 /// `due_date` first, until the payment's unapplied balance is exhausted.
 pub fn auto_apply_fifo<E: LifeExecutor>(
@@ -884,6 +944,17 @@ COMMIT;",
         assert_eq!(a2["applied_amount"], "40");
         let list1 = apps(&session, p1["id"].as_str().unwrap()).expect("list p1");
         assert_eq!(list1.as_array().map(Vec::len), Some(1));
+        let by_doc_a = crate::http_support::with_ar_transaction(&session, |executor| {
+            list_customer_invoice_applications(executor, &session, &doc_a)
+        })
+        .expect("list applications for doc A");
+        assert_eq!(
+            by_doc_a.as_array().map(Vec::len),
+            Some(1),
+            "one pair row for A so far"
+        );
+        assert_eq!(by_doc_a[0]["payment_id"], p1["id"], "settled by receipt 1");
+        assert_eq!(by_doc_a[0]["applied_amount"], "40");
         assert_eq!(list1[0]["applied_amount"], "40");
 
         // Every delta is journaled as its own event row.
@@ -1087,6 +1158,19 @@ COMMIT;",
         let list3b = apps(&session, p3["id"].as_str().unwrap()).expect("list p3 after reverse");
         assert_eq!(list3b.as_array().map(Vec::len), Some(1));
         assert_eq!(list3b[0]["customer_invoice_id"], doc_b, "only B survives");
+        let by_doc_a_after = crate::http_support::with_ar_transaction(&session, |executor| {
+            list_customer_invoice_applications(executor, &session, &doc_a)
+        })
+        .expect("list applications for doc A after reversal");
+        assert_eq!(
+            by_doc_a_after.as_array().map(Vec::len),
+            Some(1),
+            "only p1's unreversed row remains for A"
+        );
+        assert_eq!(
+            by_doc_a_after[0]["payment_id"], p1["id"],
+            "surviving doc A row is settled by receipt 1"
+        );
         let p3_totals = psql_session_query(
             &guc,
             &format!(

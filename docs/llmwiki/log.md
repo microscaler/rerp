@@ -1155,3 +1155,15 @@ ref-rewritten) the whole accounting suite — including
   as the non-superuser `crm_audience` role: A/B/unset visibility 1/0/0,
   cross-workspace insert and the status CHECK rejected, untagged outbox insert
   refused, 18 tables, 13 FKs, all 15 CHECKs and both composite pkeys present.
+
+## [2026-12-26] contribute | accounts-receivable payment applications by customer invoice
+
+- `accounts-receivable` spec: new `GET /payments/applications?customer_invoice_id=` (`list_customer_invoice_applications`),
+  the payment applications that settle one posted invoice. Regenerated `gen/`; impl in `applications.rs`
+  (`list_customer_invoice_applications`), controller registered in `impl_registry.rs`. Zero and reversed applications are skipped.
+- `openapi_bff.yaml` and `bff/gen` regenerated: the BFF now exposes
+  `GET /api/accounts-receivable/payments/applications`. The regeneration also catches the BFF up with the AR spec
+  already on main (`reverse_payment_application`, `create_customer_payment.idempotency_key`).
+- Verified: unit tests (24) and the live tests against a disposable accounting DB (Postgres 16, Sesame RLS v1, migrations 0001..0014):
+  all 10 pass, including the new assertions in `live_applications_allocate_guard_journal_and_fifo`.
+- Not deployed: accounts-receivable is not in the dev `just dev-up` set yet.
