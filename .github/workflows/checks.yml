@@ -109,5 +109,28 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: microservices
+      # Regenerated gen/ output is not committed, so services whose spec is ahead of the tracked crate are generated
+      # here, with the BRRTRouter revision the crates build against. Add a service when its spec changes.
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Set up tooling .venv
+        run: |
+          python3 -m venv tooling/.venv
+          tooling/.venv/bin/pip install --upgrade pip
+          tooling/.venv/bin/pip install -e ./tooling
+      - name: Check out BRRTRouter next to the repository
+        run: |
+          rev=$(sed -n 's/^brrtrouter = .*rev = "\([0-9a-f]\{40\}\)".*/\1/p' microservices/Cargo.toml)
+          test -n "$rev"
+          git init -q ../BRRTRouter
+          git -C ../BRRTRouter fetch -q --depth 1 https://github.com/microscaler/BRRTRouter.git "$rev"
+          git -C ../BRRTRouter checkout -q FETCH_HEAD
+      - name: Regenerate gen crates
+        run: |
+          for service in accounts-receivable bff; do
+            tooling/.venv/bin/rerp gen suite accounting --service "$service"
+          done
       - name: cargo check (workspace) and clippy -D warnings (hand-written crates)
         run: python3 tooling/scripts/lint_rust.py
