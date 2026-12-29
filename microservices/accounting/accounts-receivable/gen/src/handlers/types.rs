@@ -256,11 +256,6 @@ pub struct GetOpenItemResponse {
 }
 
 #[derive(Debug, Serialize, Deserialize, Default)]
-pub struct ListCustomerInvoiceApplicationsResponse {
-    pub items: Vec<PaymentApplication>,
-}
-
-#[derive(Debug, Serialize, Deserialize, Default)]
 pub struct ListCustomerPaymentsResponse {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub has_more: Option<bool>,

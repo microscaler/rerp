@@ -15,8 +15,6 @@ pub mod list_customer_payments;
 
 pub mod create_customer_payment;
 
-pub mod list_customer_invoice_applications;
-
 pub mod create_payment_application;
 
 pub mod reverse_payment_application;

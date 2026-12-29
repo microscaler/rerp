@@ -817,51 +817,6 @@ paths:
       x-service-base-path: /api/accounts-receivable
       x-brrtrouter-downstream-path: /api/accounts-receivable/payments
   /accounts-receivable/payments/applications:
-    get:
-      operationId: list_customer_invoice_applications
-      summary: List payment applications for a customer invoice
-      description: Every payment application (allocation) that applies a payment to the given customer invoice. Reversed or
-        zero-amount applications are omitted. Use this to show which payments settle an invoice, for example in the order-to-cash
-        document flow.
-      x-brrtrouter-impl: false
-      parameters:
-      - name: customer_invoice_id
-        in: query
-        required: true
-        description: Customer invoice (posted document) id
-        schema:
-          type: string
-          format: uuid
-      responses:
-        '200':
-          description: Payment applications for the invoice
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/AccountsReceivablePaymentApplication'
-        '400':
-          description: Missing or invalid customer_invoice_id
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AccountsReceivableErrorResponse'
-        '401':
-          description: Unauthorized — invalid or expired token
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AccountsReceivableErrorResponse'
-        '403':
-          description: Forbidden — insufficient permissions
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AccountsReceivableErrorResponse'
-      x-service: accounts-receivable
-      x-service-base-path: /api/accounts-receivable
-      x-brrtrouter-downstream-path: /api/accounts-receivable/payments/applications
     post:
       operationId: create_payment_application
       summary: Apply payment to invoice
@@ -917,71 +872,6 @@ paths:
       x-service: accounts-receivable
       x-service-base-path: /api/accounts-receivable
       x-brrtrouter-downstream-path: /api/accounts-receivable/payments/applications
-  /accounts-receivable/payments/applications/{id}/reverse:
-    post:
-      operationId: reverse_payment_application
-      summary: Reverse a payment application
-      description: 'Reverses a payment application IN FULL: the pair row''s applied amount returns to the payment''s unapplied
-        balance and the document''s outstanding, and a REVERSED event (actor, time, reason) is journaled next to the original
-        APPLIED events. Reversing an already-reversed application is a 409. Requests are idempotent per (legal entity, idempotency_key)
-        with the standard replay rules.'
-      x-brrtrouter-impl: false
-      parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-          format: uuid
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/AccountsReceivableReversePaymentApplicationRequest'
-            example:
-              idempotency_key: rev-2026-01-20-0001
-              reason: Customer returned goods; reallocated to credit memo
-      responses:
-        '200':
-          description: Application reversed; updated payment
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AccountsReceivablePayment'
-        '400':
-          description: Validation error
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AccountsReceivableErrorResponse'
-        '404':
-          description: Application not found
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AccountsReceivableErrorResponse'
-        '409':
-          description: Already reversed, payment not applicable, or idempotency conflict
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AccountsReceivableErrorResponse'
-        '401':
-          description: Unauthorized — invalid or expired token
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AccountsReceivableErrorResponse'
-        '403':
-          description: Forbidden — insufficient permissions
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/AccountsReceivableErrorResponse'
-      x-service: accounts-receivable
-      x-service-base-path: /api/accounts-receivable
-      x-brrtrouter-downstream-path: /api/accounts-receivable/payments/applications/{id}/reverse
   /accounts-receivable/payments/{id}:
     get:
       operationId: get_customer_payment
@@ -6191,16 +6081,7 @@ components:
       - payment_method
       - payment_date
       - customer_id
-      - idempotency_key
       properties:
-        idempotency_key:
-          type: string
-          minLength: 8
-          maxLength: 200
-          pattern: ^[A-Za-z0-9][A-Za-z0-9._:-]*$
-          description: Unique per legal entity. Replaying an identical body under the same key returns the stored payment;
-            the same key with a different body is a 409 (standard accounting replay rules).
-          example: pay-2026-01-15-0001
         reference_number:
           type:
           - string
@@ -6595,23 +6476,6 @@ components:
           type: string
           format: date-time
           example: '2026-01-15T10:30:00Z'
-    AccountsReceivableReversePaymentApplicationRequest:
-      type: object
-      required:
-      - idempotency_key
-      - reason
-      properties:
-        idempotency_key:
-          type: string
-          minLength: 8
-          maxLength: 200
-          pattern: ^[A-Za-z0-9][A-Za-z0-9._:-]*$
-          description: Unique per legal entity for reversals.
-        reason:
-          type: string
-          minLength: 3
-          maxLength: 500
-          description: Why the allocation is being reversed (journaled with the event).
     AccountsReceivableSendCustomerStatementsRequest:
       type: object
       required:

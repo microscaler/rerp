@@ -98,3 +98,6 @@ ui/website/node_modules/
 
 # cargo --config overrides for sibling checkouts (rerp_tooling/local_deps.py, RERP_LOCAL_DEPS=1)
 microservices/.cargo/local-deps.config
+
+# BRRTRouter output: regenerate from openapi/, never commit
+microservices/*/*/gen/

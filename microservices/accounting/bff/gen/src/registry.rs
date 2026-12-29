@@ -138,31 +138,11 @@ pub unsafe fn register_all(dispatcher: &mut Dispatcher) {
     );
 
     dispatcher.handlers.insert(
-        "list_customer_invoice_applications".to_string(),
-        brrtrouter::dispatcher::spawn_untyped_with_stack_size_and_name(
-            crate::controllers::list_customer_invoice_applications::handle,
-            20480,
-            Some("list_customer_invoice_applications"),
-        )
-        .expect("failed to spawn untyped proxy handler coroutine"),
-    );
-
-    dispatcher.handlers.insert(
         "create_payment_application".to_string(),
         brrtrouter::dispatcher::spawn_untyped_with_stack_size_and_name(
             crate::controllers::create_payment_application::handle,
             16384,
             Some("create_payment_application"),
-        )
-        .expect("failed to spawn untyped proxy handler coroutine"),
-    );
-
-    dispatcher.handlers.insert(
-        "reverse_payment_application".to_string(),
-        brrtrouter::dispatcher::spawn_untyped_with_stack_size_and_name(
-            crate::controllers::reverse_payment_application::handle,
-            20480,
-            Some("reverse_payment_application"),
         )
         .expect("failed to spawn untyped proxy handler coroutine"),
     );
@@ -1300,28 +1280,10 @@ pub unsafe fn register_from_spec(dispatcher: &mut Dispatcher, routes: &[RouteMet
                 .expect("failed to spawn untyped proxy handler coroutine");
                 dispatcher.add_route(route.clone(), tx);
             }
-            "list_customer_invoice_applications" => {
-                let tx = brrtrouter::dispatcher::spawn_untyped_with_stack_size_and_name(
-                    crate::controllers::list_customer_invoice_applications::handle,
-                    20480,
-                    Some(route.handler_name.as_ref()),
-                )
-                .expect("failed to spawn untyped proxy handler coroutine");
-                dispatcher.add_route(route.clone(), tx);
-            }
             "create_payment_application" => {
                 let tx = brrtrouter::dispatcher::spawn_untyped_with_stack_size_and_name(
                     crate::controllers::create_payment_application::handle,
                     16384,
-                    Some(route.handler_name.as_ref()),
-                )
-                .expect("failed to spawn untyped proxy handler coroutine");
-                dispatcher.add_route(route.clone(), tx);
-            }
-            "reverse_payment_application" => {
-                let tx = brrtrouter::dispatcher::spawn_untyped_with_stack_size_and_name(
-                    crate::controllers::reverse_payment_application::handle,
-                    20480,
                     Some(route.handler_name.as_ref()),
                 )
                 .expect("failed to spawn untyped proxy handler coroutine");
