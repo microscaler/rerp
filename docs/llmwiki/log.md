@@ -1168,7 +1168,7 @@ ref-rewritten) the whole accounting suite — including
   all 10 pass, including the new assertions in `live_applications_allocate_guard_journal_and_fifo`.
 - Not deployed: accounts-receivable is not in the dev `just dev-up` set yet.
 
-## [2026-12-27] fix | public BFF path for payment applications
+## [2026-12-27] contribute | public BFF path for payment applications
 
 - The public BFF contract path is `GET /accounts-receivable/payments/applications`;
   `/api/accounts-receivable/payments/applications` is only the downstream proxy target. Corrects the 2026-12-26 entry
