@@ -341,6 +341,49 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
   /payments/applications:
+    get:
+      operationId: list_customer_invoice_applications
+      summary: List payment applications for a customer invoice
+      description: >-
+        Every payment application (allocation) that applies a payment to the given customer invoice.
+        Reversed or zero-amount applications are omitted. Use this to show which payments settle an
+        invoice, for example in the order-to-cash document flow.
+      x-brrtrouter-impl: true
+      parameters:
+        - name: customer_invoice_id
+          in: query
+          required: true
+          description: Customer invoice (posted document) id
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Payment applications for the invoice
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PaymentApplication'
+        '400':
+          description: Missing or invalid customer_invoice_id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '401':
+          description: Unauthorized — invalid or expired token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '403':
+          description: Forbidden — insufficient permissions
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     post:
       operationId: create_payment_application
       summary: Apply payment to invoice

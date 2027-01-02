@@ -33,6 +33,7 @@
   into Lifeguard's `SessionContext`; the shared client does not become an RERP
   executor or accounting abstraction.
 - A live non-superuser Rust acceptance proves post, balanced journal, same-payload retry, changed-payload conflict, retrieve and full credit note.
+- `accounts-receivable` serves `GET /payments/applications?customer_invoice_id=` (operation `list_customer_invoice_applications`), listing the non-reversed payment applications that settle one posted customer invoice; the accounting BFF exposes it at `GET /accounts-receivable/payments/applications` (proxied downstream to `/api/accounts-receivable/payments/applications`). Verified by unit tests and live acceptance against a disposable PostgreSQL database. Not yet deployed: `accounts-receivable` is not in the dev `just dev-up` set.
 - Database setup now installs the vendored Sesame RLS contract before accounting controls and grants the complete explicit v1 helper set to the runtime role.
 - Database and object-store credentials have moved out of RERP manifests into
   separate least-privilege SOPS Secrets. Pgpool consumes the matching RERP

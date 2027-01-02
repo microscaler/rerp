@@ -6,6 +6,7 @@ pub mod create_customer_payment;
 pub mod create_payment_application;
 pub mod get_customer_payment;
 pub mod get_open_item;
+pub mod list_customer_invoice_applications;
 pub mod list_customer_payments;
 pub mod list_open_items;
 pub mod list_payment_applications;
