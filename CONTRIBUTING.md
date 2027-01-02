@@ -378,12 +378,6 @@ required. Their ownership does not change:
 generated request/response types by editing it directly. Change the OpenAPI
 source or BRRTRouter generator and regenerate.
 
-Do not commit regenerated `gen/` output. After a spec change, regenerate
-locally before building (`tooling/.venv/bin/rerp gen suite <suite> --service
-<service>`; see the root [README](./README.md)). `.gitignore` excludes
-`microservices/*/*/gen/`, which hides new files only: files tracked from before
-this rule still show as modified, so leave them unstaged.
-
 ### Entity and database ownership
 
 Every database table or view has exactly one `LifeModel` owner and exactly one
@@ -509,7 +503,7 @@ Before opening a PR for a service change:
 
 1. Identify the owning suite and service.
 2. Update `openapi/<suite>/<service>/openapi.yaml` when the HTTP contract changes.
-3. Regenerate `gen/`; do not hand-edit or commit it.
+3. Regenerate `gen/`; do not hand-edit it.
 4. Implement behavior in the service `impl/` using the ownership rules above.
 5. Verify every persistence table has one owner and migration provider.
 6. Add service tests, plus suite tests when behavior crosses service boundaries.

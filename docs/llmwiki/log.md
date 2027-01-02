@@ -1173,15 +1173,3 @@ ref-rewritten) the whole accounting suite — including
 - The public BFF contract path is `GET /accounts-receivable/payments/applications`;
   `/api/accounts-receivable/payments/applications` is only the downstream proxy target. Corrects the 2026-12-26 entry
   and the `hauliage-accounting-dogfood` topic page.
-
-## [2026-12-29] chore | stop committing regenerated gen output (PR #177)
-
-- `.gitignore` excludes `microservices/*/*/gen/`; `accounts-receivable/gen` and `accounting/bff/gen` match `origin/main`.
-- The new handlers (for example `list_customer_invoice_applications`) exist only after regeneration. CI and image
-  builds have no generate step yet, so they need one before this branch compiles there.
-
-## [2026-12-29] ci | regenerate gen crates in the Rust lint job
-
-- `checks.yml` `rust-lint` now generates `accounting/accounts-receivable` and `accounting/bff` with the BRRTRouter
-  revision from `microservices/Cargo.toml` before `cargo check`. Verified locally only. Deployment paths that serve
-  `gen/doc/openapi.yaml` still have no generate step.
